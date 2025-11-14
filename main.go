@@ -2,11 +2,16 @@ package main
 
 import (
 	"archive/zip"
+	"bufio"
 	"embed"
+	"flag"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
+	"strconv"
 	"strings"
 	"text/template"
 	"time"
@@ -65,26 +70,73 @@ func replaceID(filename string, c ParserConfig) string {
 	return strings.ReplaceAll(filename, "{id}", c.Name)
 }
 
-
-func main() {
-		c := ParserConfig{
-		DockerHost: "127.0.0.1",
-		DockerServerPort: "8200",
-		DockerPreviewPort: "8201",
-		Name: "kspp",
-		DomainUrl: "https://kunststoffplattenprofis.de",
-		ContainerConfig: "ABC TTEST. BC",
-		PreviewServerUrl: "https://preview.kunststoffplattenprofis.de",
-
+func loadConfig(fileName string) (ParserConfig, error)  {
+	cwd, err := os.Getwd()
+	if err != nil {
+		log.Fatalf("Error getting current directory: %v", err)
 	}
+
+	file, err := os.Open(cwd + "/" + fileName)
+	if err != nil {
+		log.Fatalf("Error opening .ini file: %s, \nerror: %v",cwd + "/" + fileName, err)
+		return ParserConfig{}, err
+	}
+	defer file.Close()
+
+	cfg := ParserConfig{}
+
+	// Use reflection
+	v := reflect.ValueOf(&cfg).Elem() // get Value of the struct
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+
+		// Skip empty lines or comments
+		if line == "" || strings.HasPrefix(line, ";") || strings.HasPrefix(line, "#") {
+			continue
+		}
+
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) != 2 {
+			continue
+		}
+
+		key := strings.TrimSpace(parts[0])
+		value := strings.TrimSpace(parts[1])
+
+		field := v.FieldByNameFunc(func(name string) bool {
+			return strings.EqualFold(name, key) // case-insensitive match
+		})
+
+		if field.IsValid() && field.CanSet() {
+			switch field.Kind() {
+			case reflect.String:
+				field.SetString(value)
+			case reflect.Int:
+				if n, err := strconv.Atoi(value); err == nil {
+					field.SetInt(int64(n))
+				}
+			}
+		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		log.Fatalf("Error reading .ini file: %v", err)
+	}
+
+	fmt.Printf("Loaded Config: %+v\n", cfg)
+	return cfg, nil
+
+}
+
+func doWork(c ParserConfig) {
 	exts := []string{".tpl", ".stpl", ".yml"}
 	files := walkFS(templatesFS, "templates", exts)
 
 	if len(files) == 0 {
 		log.Fatal("No template files found!")
 	}
-
-
 
 	outputPath := filepath.Join(downloadsFolder(), currentDateTime() + "-gtm-tagging.zip")
 	log.Println("Creating ZIP in:", outputPath)
@@ -135,4 +187,16 @@ func main() {
 	}
 
 	log.Println("ZIP file created successfully! Look inside your --- Downloads --- folder!")
+}
+
+func main() {
+	iniPath := flag.String("ini", "config.ini", "ini file path")
+	flag.Parse()
+
+	c, err := loadConfig(*iniPath)
+	if err != nil {
+		log.Fatalf("error loading config", err)
+	}
+	
+	doWork(c)
 }
