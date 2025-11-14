@@ -13,7 +13,7 @@
     ScriptAlias /cgi-bin/ %home%/%user%/web/%domain%/cgi-bin/
     Alias /vstats/ %home%/%user%/web/%domain%/stats/
     Alias /error/ %home%/%user%/web/%domain%/document_errors/
-    #SuexecUserGroup %user% %group%
+
     CustomLog /var/log/%web_system%/domains/%domain%.bytes bytes
     CustomLog /var/log/%web_system%/domains/%domain%.log combined
     ErrorLog /var/log/%web_system%/domains/%domain%.error.log
@@ -32,7 +32,7 @@
     %ssl_ca_str%SSLCertificateChainFile %ssl_ca%
 
 	<Location "/g/collect">
-	    Header always set Access-Control-Allow-Origin "https://kunststoffplattenprofis.de"
+	    Header always set Access-Control-Allow-Origin "{{.DomainUrl}}"
 	    Header always set Access-Control-Allow-Methods "GET, POST, OPTIONS"
 	    Header always set Access-Control-Allow-Headers "Content-Type, Authorization"
 	    Header always set Access-Control-Allow-Credentials "true"

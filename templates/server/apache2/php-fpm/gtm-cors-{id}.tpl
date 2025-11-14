@@ -33,7 +33,7 @@
     </FilesMatch>
 
 	<Location "/g/collect">
-	    Header always set Access-Control-Allow-Origin "https://kunststoffplattenprofis.de"
+	    Header always set Access-Control-Allow-Origin "{{.DomainUrl}}"
 	    Header always set Access-Control-Allow-Methods "GET, POST, OPTIONS"
 	    Header always set Access-Control-Allow-Headers "Content-Type, Authorization"
 	    Header always set Access-Control-Allow-Credentials "true"
