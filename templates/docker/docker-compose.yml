@@ -1,0 +1,41 @@
+services:
+  gtm-server-{{.Name}}:
+    image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
+    pull_policy: always
+    container_name: {{.Name}}_sgtm
+    environment:
+      - CONTAINER_CONFIG={{.ContainerConfig}}
+      - RUN_AS_PREVIEW_SERVER=false
+      - PREVIEW_SERVER_URL={{.PreviewServerUrl}}
+    ports:
+      - "{{.DockerHost}}:{{.DockerServerPort}}:8080"
+
+
+  gtm-preview-{{.Name}}:
+    image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
+    pull_policy: always
+    container_name: {{.Name}}_preview
+    environment:
+      - CONTAINER_CONFIG={{.ContainerConfig}}
+      - RUN_AS_PREVIEW_SERVER=true
+      - PREVIEW_SERVER_MODE=preview
+    ports:
+      - "{{.DockerHost}}:{{.DockerPreviewPort}}:8080"
+
+
+
+  restarter-{{.Name}}:
+    container_name: {{.Name}}_docker_restarter
+    image: docker:cli
+    restart: unless-stopped
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          if [ "$$(date +'%H:%M')" = '04:00' ]; then
+            docker restart {{.Name}}_sgtm
+            docker restart {{.Name}}_preview
+          fi
+          sleep 60
+        done

@@ -1,0 +1,41 @@
+services:
+  gtm-server-kspp:
+    image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
+    pull_policy: always
+    container_name: ${TOP_LEVEL_DOMAIN}_sgtm
+    environment:
+      - CONTAINER_CONFIG=${CONTAINER_CONFIG}
+      - RUN_AS_PREVIEW_SERVER=false
+      - PREVIEW_SERVER_URL=${PREVIEW_URL}
+    ports:
+      - "127.0.0.1:8200:8080"
+
+
+  gmt-preview-kspp:
+    image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
+    pull_policy: always
+    container_name: ${TOP_LEVEL_DOMAIN}_preview
+    environment:
+      - CONTAINER_CONFIG=${CONTAINER_CONFIG}
+      - RUN_AS_PREVIEW_SERVER=true
+      - PREVIEW_SERVER_MODE=preview
+    ports:
+      - "127.0.0.1:8201:8080"
+
+
+
+  restarter-kspp:
+    container_name: ${TOP_LEVEL_DOMAIN}_docker_restarter
+    image: docker:cli
+    restart: unless-stopped
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          if [ "$$(date +'%H:%M')" = '04:00' ]; then
+            docker restart ${TOP_LEVEL_DOMAIN}_sgtm
+            docker restart ${TOP_LEVEL_DOMAIN}_preview
+          fi
+          sleep 60
+        done
